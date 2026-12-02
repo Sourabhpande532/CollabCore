@@ -7,6 +7,34 @@ import EditTaskModal from "../taskform/EditTaskForm";
 import { getInitials, getAvatarColor, formatDueDate } from "../../utils/uiHelpers";
 import toast from "react-hot-toast";
 
+const getRemainingDays = (task) => {
+  if (!task) return "N/A";
+  if (task.status === "Completed") return 0;
+
+  if (task.dueDate) {
+    const parsedDueDate = new Date(task.dueDate);
+    if (!Number.isNaN(parsedDueDate.getTime())) {
+      const diffDays = Math.ceil(
+        (parsedDueDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24),
+      );
+      return diffDays > 0 ? diffDays : 0;
+    }
+  }
+
+  if (
+    task.timeToComplete !== undefined &&
+    task.timeToComplete !== null &&
+    task.timeToComplete !== ""
+  ) {
+    const parsedDays = Number(task.timeToComplete);
+    if (!Number.isNaN(parsedDays)) {
+      return parsedDays > 0 ? parsedDays : 0;
+    }
+  }
+
+  return "N/A";
+};
+
 const TaskDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -112,9 +140,7 @@ const TaskDetails = () => {
     );
   }
 
-  const daysLeft = task.dueDate
-    ? Math.ceil((new Date(task.dueDate) - new Date()) / (1000 * 60 * 60 * 24))
-    : task.timeToComplete || "N/A";
+  const daysLeft = getRemainingDays(task);
 
   const projectId =
     typeof task.project === "object" ? task.project?._id : null;

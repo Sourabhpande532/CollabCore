@@ -5,7 +5,8 @@ import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { warmUpDashboardData } from "../../api/axiosHelper";
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EMAIL_REGEX =
+  /^[a-zA-Z0-9_%+-]+(?:\.[a-zA-Z0-9_%+-]+)*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+com$/i;
 
 const Registration = () => {
   const navigate = useNavigate();
@@ -39,7 +40,8 @@ const Registration = () => {
     if (!email) {
       nextErrors.email = "Email address is required";
     } else if (!EMAIL_REGEX.test(email)) {
-      nextErrors.email = "Please enter a valid email address";
+      nextErrors.email =
+        "Please enter a valid .com email address (e.g. name@company.com)";
     }
 
     if (!password || !password.trim()) {

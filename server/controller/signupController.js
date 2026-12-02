@@ -2,15 +2,29 @@ const SignupUser = require("../model/Signup");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
+const EMAIL_REGEX =
+  /^[a-zA-Z0-9_%+-]+(?:\.[a-zA-Z0-9_%+-]+)*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+com$/i;
+
 exports.registerUser = async (req, res) => {
   try {
     const { name, email, password } = req.body;
-    if (!name || !email || !password) {
+    const trimmedName = typeof name === "string" ? name.trim() : "";
+    const trimmedEmail = typeof email === "string" ? email.trim() : "";
+    if (!trimmedName || !trimmedEmail || !password) {
       return res
         .status(400)
         .json({ success: false, message: "Missing required fields!" });
     }
-    const exists = await SignupUser.findOne({ email });
+    const normalizedEmail = trimmedEmail.toLowerCase();
+    if (!EMAIL_REGEX.test(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid .com email address",
+      });
+    }
+    const exists =
+      (await SignupUser.findOne({ email: normalizedEmail })) ||
+      (await SignupUser.findOne({ email: trimmedEmail }));
     if (exists) {
       return res
         .status(409)
@@ -18,8 +32,8 @@ exports.registerUser = async (req, res) => {
     }
     const hash = await bcrypt.hash(password, 10);
     const user = await SignupUser.create({
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
+      name: trimmedName,
+      email: normalizedEmail,
       password: hash,
     });
     const userObj = user.toObject();
@@ -36,15 +50,22 @@ exports.registerUser = async (req, res) => {
 exports.loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
-    if (!email || !password) {
+    const trimmedEmail = typeof email === "string" ? email.trim() : "";
+    if (!trimmedEmail || !password) {
       return res
         .status(400)
         .json({ success: false, message: "Email and password are required" });
     }
-    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail = trimmedEmail.toLowerCase();
+    if (!EMAIL_REGEX.test(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid .com email address",
+      });
+    }
     const user =
       (await SignupUser.findOne({ email: normalizedEmail })) ||
-      (await SignupUser.findOne({ email: email.trim() }));
+      (await SignupUser.findOne({ email: trimmedEmail }));
     if (!user)
       return res
         .status(400)
